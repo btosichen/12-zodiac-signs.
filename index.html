@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>✨ 學生專屬：星空占卜實驗室 ✨</title>
+    <style>
+        /* --- 全域變數與基礎設定 --- */
+        :root {
+            --bg-gradient: linear-gradient(135deg, #1a1c2c 0%, #4a192c 50%, #0f1c3a 100%);
+            --card-bg: rgba(255, 255, 255, 0.95);
+            --primary-color: #6c5ce7;
+            --accent-color: #fdcb6e;
+            --text-color: #2d3436;
+            --text-light: #636e72;
+            --radius-lg: 20px;
+            --radius-md: 12px;
+            --shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: "Microsoft JhengHei", "PingFang TC", sans-serif;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            color: var(--text-color);
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* 簡易星空背景效果 */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: 
+                radial-gradient(white, rgba(255,255,255,.2) 2px, transparent 3px),
+                radial-gradient(white, rgba(255,255,255,.15) 1px, transparent 2px),
+                radial-gradient(white, rgba(255,255,255,.1) 2px, transparent 3px);
+            background-size: 550px 550px, 350px 350px, 250px 250px;
+            background-position: 0 0, 40px 60px, 130px 270px;
+            z-index: -1;
+            opacity: 0.6;
+        }
+
+        header {
+            text-align: center;
+            padding: 30px 20px;
+            color: white;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        header h1 {
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+
+        /* --- 主版面佈局 (Grid) --- */
+        main {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr; /* 預設三欄 */
+            gap: 25px;
+        }
+
+        /* RWD: 平板與手機 */
+        @media (max-width: 900px) {
+            main {
+                grid-template-columns: 1fr; /* 變成單欄堆疊 */
+            }
+            /* 在手機版調整順序：輸入區放最上面 */
+            #input-section { order: 1; }
+            #result-section { order: 2; }
+            #classroom-section { order: 3; }
+        }
+
+        /* --- 卡片通用樣式 --- */
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--radius-lg);
+            padding: 25px;
+            box-shadow: var(--shadow);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 25px rgba(0,0,0,0.2);
+        }
+
+        h2 {
+            font-size: 1.4rem;
+            margin-bottom: 15px;
+            color: var(--primary-color);
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* --- Section 1: 星座小教室 --- */
+        .classroom-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+            max-height: 600px;
+            overflow-y: auto; /* 內容太長可捲動 */
+            padding-right: 5px;
+        }
+
+        /* 自訂捲軸樣式 */
+        .classroom-grid::-webkit-scrollbar { width: 6px; }
+        .classroom-grid::-webkit-scrollbar-track { background: #f1f1f1; }
+        .classroom-grid::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
+
+        .info-card {
+            background: #f8f9fa;
+            border-left: 5px solid var(--primary-color);
+            padding: 15px;
+            border-radius: var(--radius-md);
+        }
+
+        .info-card h3 {
+            font-size: 1.1rem;
+            margin-bottom: 5px;
+            color: #2d3436;
+        }
+
+        .classical-text {
+            font-family: "KaiTi", "BiauKai", serif; /* 楷體更像古文 */
+            font-size: 1.05rem;
+            color: #8e44ad;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        .plain-text {
+            font-size: 0.95rem;
+            color: #636e72;
+            line-height: 1.5;
+        }
+
+        /* --- Section 2: 輸入區 --- */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #2d3436;
+        }
+
+        input[type="text"],
+        input[type="date"],
+        input[type="time"],
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #dfe6e9;
+            border-radius: var(--radius-md);
+            font-size: 1rem;
+            transition: border-color 0.3s;
+            background: white;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--primary-color);
+            outline: none;
+        }
+
+        .hint {
+            font-size: 0.85rem;
+            color: #b2bec3;
+            margin-top: 5px;
+        }
+
+        .btn-main {
+            width: 100%;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: var(--radius-lg);
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 10px rgba(108, 92, 231, 0.3);
+        }
+
+        .btn-main:hover {
+            background: #5a4bcf;
+            transform: scale(1.02);
+        }
+
+        .btn-main:active {
+            transform: scale(0.98);
+        }
+
+        /* 按鈕抖動動畫 */
+        .shake {
+            animation: shake 0.5s;
+        }
+
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -2px) rotate(-1deg); }
+            20% { transform: translate(-3px, 0px) rotate(1deg); }
+            30% { transform: translate(3px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(1deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+            60% { transform: translate(-3px, 1px) rotate(0deg); }
+            70% { transform: translate(3px, 1px) rotate(-1deg); }
+            80% { transform: translate(-1px, -1px) rotate(1deg); }
+            90% { transform: translate(1px, 2px) rotate(0deg); }
+            100% { transform: translate(1px, -2px) rotate(-1deg); }
+        }
+
+        /* --- Section 3: 結果區 --- */
+        #result-content {
+            display: none; /* 初始隱藏 */
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        .result-header {
+            text-align: center;
+            margin-bottom: 20px;
+            background: #f0f3f7;
+            padding: 15px;
+            border-radius: var(--radius-md);
+        }
+
+        .sign-icon {
+            font-size: 3rem;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .keywords-tag {
+            display: inline-block;
+            background: white;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            margin: 3px;
+            color: var(--primary-color);
+            border: 1px solid var(--primary-color);
+        }
+
+        .fortune-text-box {
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px dashed #ccc;
+        }
+
+        .tips-list {
+            list-style: none;
+            background: #fff8e1;
+            padding: 15px;
+            border-radius: var(--radius-md);
+            margin-top: 15px;
+        }
+        .tips-list li {
+            margin-bottom: 8px;
+            padding-left: 20px;
+            position: relative;
+        }
+        .tips-list li::before {
+            content: "👉";
+            position: absolute;
+            left: 0;
+        }
+
+        /* 幸運資訊小卡 */
+        .lucky-info-card {
+            background: linear-gradient(120deg, #89f7fe 0%, #66a6ff 100%);
+            color: white;
+            padding: 15px;
+            border-radius: var(--radius-md);
+            margin: 20px 0;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .lucky-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.05rem;
+        }
+
+        .color-box {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid white;
+            display: inline-block;
+            vertical-align: middle;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-secondary {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid var(--primary-color);
+            background: white;
+            color: var(--primary-color);
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+
+        .btn-secondary:hover {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-download {
+            background: #00b894;
+            border-color: #00b894;
+            color: white;
+        }
+        .btn-download:hover {
+            background: #00a884;
+        }
+        
+        /* 歷史紀錄 */
+        .history-area {
+            margin-top: 20px;
+            font-size: 0.9rem;
+            color: #666;
+            border-top: 1px solid #eee;
+            padding-top: 10px;
+        }
+        .history-item {
+            padding: 5px 0;
+            border-bottom: 1px solid #f1f1f1;
+        }
+
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>✨ 星座占卜實驗室 ✨</h1>
+    <p>探索星空秘密，抽取你的專屬今日指引</p>
+</header>
+
+<main>
+    <!-- Section 1: 星座小教室 -->
+    <section id="classroom-section" class="card">
+        <h2>🌟 星座小教室</h2>
+        <div class="classroom-grid">
+            <div class="info-card">
+                <h3>(1) 黃道十二宮</h3>
+                <div class="classical-text">「日行黃道，周而復始，分宮十二，以象人世百態。」</div>
+                <div class="plain-text">太陽一年在天球上的路徑叫「黃道」，占星學把黃道切成 12 個區段，每一段就是一個「宮」，也是我們常說的星座起源。</div>
+            </div>
+            <div class="info-card">
+                <h3>(2) 太陽星座</h3>
+                <div class="classical-text">「日居其宮，為性之本，主其人好惡與自我之志。」</div>
+                <div class="plain-text">用你的生日日期決定。代表你最核心的性格、自我意識，也就是大家平常問「你是什麼座」時指的那個星座。</div>
+            </div>
+            <div class="info-card">
+                <h3>(3) 上升星座</h3>
+                <div class="classical-text">「上昇在東，如人之面，初見之象也。」</div>
+                <div class="plain-text">需要具體出生時間才能算。代表你給人的第一印象、你的「人格面具」以及外在氣質。</div>
+            </div>
+            <div class="info-card">
+                <h3>(4) 月亮星座</h3>
+                <div class="classical-text">「月主陰情，藏於內府，喜怒哀樂之所繫也。」</div>
+                <div class="plain-text">代表你的內心世界、情緒反應、安全感來源，只有親近的人才看得到這一面。</div>
+            </div>
+            <div class="info-card">
+                <h3>(5) 第十宮 (天頂/官祿)</h3>
+                <div class="classical-text">「天頂在上，如山之巔，示其一生志業之所向。」</div>
+                <div class="plain-text">掌管事業、社會地位、名聲以及你渴望被大眾看見的成就模樣。</div>
+            </div>
+             <div class="info-card">
+                <h3>(6) 第七宮 (夫妻/伴侶)</h3>
+                <div class="classical-text">「日落之處，映照己身，主合作與秦晉之好。」</div>
+                <div class="plain-text">不只是感情伴侶，也包含重要的合作夥伴、公開的競爭對手，是一對一的關係宮位。</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 2: 輸入區 -->
+    <section id="input-section" class="card">
+        <h2>🔮 抽取專屬籤詩</h2>
+        <form id="fortuneForm" onsubmit="return false;">
+            <div class="form-group">
+                <label>你的暱稱（選填）：</label>
+                <input type="text" id="nickname" placeholder="例如：小明">
+            </div>
+
+            <div class="form-group">
+                <label>你的生日（必填）：</label>
+                <input type="date" id="birthdate" required>
+                <div class="hint" id="sign-preview">選擇生日後自動顯示星座...</div>
+            </div>
+
+            <div class="form-group">
+                <label>出生時間（選填 - 增加儀式感）：</label>
+                <input type="time" id="birthtime">
+                <div class="hint">精準命盤需複雜計算，此處僅供儀式用途。</div>
+            </div>
+
+            <div class="form-group">
+                <label>你想問的主題：</label>
+                <select id="topic">
+                    <option value="overall">整體運勢</option>
+                    <option value="study">學業 / 考試</option>
+                    <option value="friendship">人際 / 友情</option>
+                    <option value="love">感情 / 喜歡的人</option>
+                    <option value="family">家庭 / 心情</option>
+                    <option value="future">未來方向 / 夢想</option>
+                </select>
+            </div>
+
+            <button class="btn-main" id="drawBtn" onclick="handleDrawFortune()">✨ 抽出星座籤詩 ✨</button>
+        </form>
+        
+        <div class="history-area">
+            <strong>📜 最近抽籤紀錄：</strong>
+            <div id="history-list">
+                <div class="history-item">尚無紀錄</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 3: 結果區 -->
+    <section id="result-section" class="card">
+        <div id="placeholder-text" style="text-align: center; padding: 50px; color: #999;">
+            <h3>👈 請先在左側輸入資料</h3>
+            <p>你的占卜結果將會顯示在這裡</p>
+        </div>
+
+        <div id="result-content">
+            <div class="result-header" id="res-header">
+                <!-- JS 填入：暱稱、星座圖示、日期 -->
+            </div>
+
+            <div class="fortune-text-box">
+                <h3 style="color: #d63031;">📜 占辭（文言）</h3>
+                <p class="classical-text" id="res-classical" style="font-size: 1.2rem; margin: 10px 0;"></p>
+                
+                <h3 style="color: #0984e3; margin-top: 15px;">💡 白話解讀</h3>
+                <p class="plain-text" id="res-plain"></p>
+            </div>
+
+            <div class="tips-list">
+                <h4 style="margin-bottom:10px;">✨ 行動小建議：</h4>
+                <ul id="res-tips">
+                    <!-- JS 填入 li -->
+                </ul>
+            </div>
+
+            <div class="lucky-info-card">
+                <h4>🍀 今日幸運資訊</h4>
+                <div class="lucky-row">
+                    <span>幸運色：</span>
+                    <span id="res-color-name"></span>
+                    <span class="color-box" id="res-color-box"></span>
+                </div>
+                <div class="lucky-row">
+                    <span>幸運數字：</span>
+                    <span id="res-number" style="font-weight:bold; font-size:1.2rem;"></span>
+                </div>
+                <div class="lucky-row">
+                    <span>幸運小物：</span>
+                    <span id="res-item"></span>
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn-secondary" onclick="handleDrawFortune()">🔄 再抽一支</button>
+                <button class="btn-secondary btn-download" onclick="downloadResult()">📥 下載籤詩</button>
+            </div>
+        </div>
+    </section>
+</main>
+
+<script>
+    /**
+     * 🌟 資料結構定義區 🌟
+     */
+
+    // 1. 十二星座基本資料
+    const signs = [
+        { id: "aries", name: "牡羊座", icon: "♈", range: "3/21–4/19", color: "#e17055", keywords: ["衝勁", "熱情", "行動派"] },
+        { id: "taurus", name: "金牛座", icon: "♉", range: "4/20–5/20", color: "#00b894", keywords: ["穩重", "堅持", "美食家"] },
+        { id: "gemini", name: "雙子座", icon: "♊", range: "5/21–6/21", color: "#fdcb6e", keywords: ["靈活", "好奇", "溝通強"] },
+        { id: "cancer", name: "巨蟹座", icon: "♋", range: "6/22–7/22", color: "#74b9ff", keywords: ["溫柔", "念舊", "保護欲"] },
+        { id: "leo", name: "獅子座", icon: "♌", range: "7/23–8/22", color: "#ff7675", keywords: ["自信", "大方", "領導力"] },
+        { id: "virgo", name: "處女座", icon: "♍", range: "8/23–9/22", color: "#a29bfe", keywords: ["細心", "邏輯", "完美主義"] },
+        { id: "libra", name: "天秤座", icon: "♎", range: "9/23–10/23", color: "#fab1a0", keywords: ["優雅", "公正", "好人緣"] },
+        { id: "scorpio", name: "天蠍座", icon: "♏", range: "10/24–11/22", color: "#2d3436", keywords: ["神秘", "直覺", "意志力"] },
+        { id: "sagittarius", name: "射手座", icon: "♐", range: "11/23–12/21", color: "#0984e3", keywords: ["自由", "樂觀", "哲學家"] },
+        { id: "capricorn", name: "魔羯座", icon: "♑", range: "12/22–1/19", color: "#636e72", keywords: ["務實", "負責", "事業心"] },
+        { id: "aquarius", name: "水瓶座", icon: "♒", range: "1/20–2/18", color: "#81ecec", keywords: ["獨特", "博愛", "創意"] },
+        { id: "pisces", name: "雙魚座", icon: "♓", range: "2/19–3/20", color: "#81ecec", keywords: ["浪漫", "包容", "想像力"] }
+    ];
+
+    // 2. 籤詩資料庫
+    const fortunesPool = {
+        // 通用/整體
+        overall: [
+            { c: "火氣方盛，當收其鋒，以成其功。", p: "你最近衝勁十足，很適合開始新計畫，但在行動前先想清楚步驟，多聽建議，事情會更順利。" },
+            { c: "雲開見月，光華自現，靜待時機。", p: "之前的困惑會慢慢解開，現在不用急著表現，只要準備好自己，機會自然會出現。" },
+            { c: "行而不輟，未來可期，勿因小挫而止。", p: "雖然會遇到一點小麻煩，但只要堅持下去，最後的結果會讓你滿意的。" }
+        ],
+        // 學業
+        study: [
+            { c: "學海無涯，勤則可達，心定則成。", p: "最近讀書效率不錯，但容易分心。如果能把手機放遠一點，專注力會提升很多喔！" },
+            { c: "溫故知新，厚積薄發，切勿躁進。", p: "不要只想著趕進度，回頭複習以前錯過的題目，對現在的你幫助最大。" }
+        ],
+        // 人際
+        friendship: [
+            { c: "以誠待人，其誼自固，流言莫聽。", p: "朋友之間最重要的是信任，不要被其他人的閒話影響，直接面對面溝通是最好的。" },
+            { c: "退一步海闊天空，忍一時風平浪靜。", p: "最近可能和同學有點小摩擦，試著當那個先釋出善意的人，氣氛會馬上變好。" }
+        ],
+        // 感情
+        love: [
+            { c: "花開有時，緣來不拒，順其自然。", p: "不用刻意強求什麼，做最真實的自己，欣賞你的人自然會被你吸引。" },
+            { c: "心有靈犀，言詞溫婉，可解千愁。", p: "對在意的人多說幾句關心的話，或者寫張小紙條，能讓彼此的距離更靠近。" }
+        ],
+        // 家庭
+        family: [
+            { c: "家和萬事興，孝悌為本，言語宜柔。", p: "最近家裡氣氛可能有點緊繃，試著幫忙做點家事，或講話口氣軟一點，爸媽會很開心的。" },
+            { c: "長幼有序，各守其分，其樂融融。", p: "雖然長輩的嘮叨很煩，但其實是關心。聽聽就好，不用頂嘴，心裡會比較輕鬆。" }
+        ],
+        // 未來
+        future: [
+            { c: "鵬程萬里，始於足下，志當存高遠。", p: "夢想雖然很遠，但都是從今天的一件小事開始。不要怕做不到，先做了再說。" },
+            { c: "迷霧將散，方向自明，信己則靈。", p: "如果對未來感到迷惘，不如先找一件你喜歡的事投入去做，答案往往就在行動中。" }
+        ]
+    };
+
+    // 3. 行動建議庫 (隨機抽取)
+    const actionTips = [
+        "上課前，先寫下今天一定要完成的一件小事。",
+        "遇到衝突時，先深呼吸數到 10 再回應。",
+        "今天主動對一位同學或家人說謝謝。",
+        "睡覺前，回想今天發生的一件開心事。",
+        "整理書桌或房間的一角，轉換好心情。",
+        "放下手機 30 分鐘，專心做一件喜歡的事。",
+        "多喝水，今天給自己買杯好喝的飲料獎勵一下。",
+        "把心裡的煩惱寫在紙上，然後撕掉它！"
+    ];
+
+    // 4. 幸運資訊庫
+    const luckyColors = [
+        { name: "熱情紅", hex: "#ff7675" }, { name: "湖水綠", hex: "#55efc4" },
+        { name: "陽光黃", hex: "#ffeaa7" }, { name: "深海藍", hex: "#0984e3" },
+        { name: "神秘紫", hex: "#a29bfe" }, { name: "極致黑", hex: "#2d3436" },
+        { name: "純淨白", hex: "#ffffff" }, { name: "大地棕", hex: "#b2bec3" }
+    ];
+    
+    const luckyItemsMap = {
+        overall: ["隨身鏡子", "幸運手環", "耳機"],
+        study: ["原子筆", "便利貼", "單字卡", "螢光筆"],
+        friendship: ["分享包零食", "笑臉貼紙", "環保杯"],
+        love: ["護唇膏", "香氛", "手寫紙條"],
+        family: ["家人的照片", "水果", "馬克杯"],
+        future: ["筆記本", "行事曆", "手錶"]
+    };
+
+    // 儲存當前結果供下載用
+    let currentResultData = null;
+    // 歷史紀錄陣列
+    let historyData = [];
+
+    /**
+     * 🛠️ 核心邏輯函式區 🛠️
+     */
+
+    // 1. 根據日期取得星座
+    function getZodiacSignFromDate(dateString) {
+        if (!dateString) return null;
+        const date = new Date(dateString);
+        const month = date.getMonth() + 1;
+        const day = date.getDate();
+
+        if ((month == 3 && day >= 21) || (month == 4 && day <= 19)) return signs[0]; // Aries
+        if ((month == 4 && day >= 20) || (month == 5 && day <= 20)) return signs[1]; // Taurus
+        if ((month == 5 && day >= 21) || (month == 6 && day <= 21)) return signs[2]; // Gemini
+        if ((month == 6 && day >= 22) || (month == 7 && day <= 22)) return signs[3]; // Cancer
+        if ((month == 7 && day >= 23) || (month == 8 && day <= 22)) return signs[4]; // Leo
+        if ((month == 8 && day >= 23) || (month == 9 && day <= 22)) return signs[5]; // Virgo
+        if ((month == 9 && day >= 23) || (month == 10 && day <= 23)) return signs[6]; // Libra
+        if ((month == 10 && day >= 24) || (month == 11 && day <= 22)) return signs[7]; // Scorpio
+        if ((month == 11 && day >= 23) || (month == 12 && day <= 21)) return signs[8]; // Sagittarius
+        if ((month == 12 && day >= 22) || (month == 1 && day <= 19)) return signs[9]; // Capricorn
+        if ((month == 1 && day >= 20) || (month == 2 && day <= 18)) return signs[10]; // Aquarius
+        return signs[11]; // Pisces
+    }
+
+    // 2. 監聽日期變更，自動顯示星座
+    document.getElementById('birthdate').addEventListener('change', function(e) {
+        const sign = getZodiacSignFromDate(e.target.value);
+        const preview = document.getElementById('sign-preview');
+        if(sign) {
+            preview.textContent = `你是 ${sign.icon} ${sign.name} (${sign.range})`;
+            preview.style.color = varColor(sign.id); // 簡單變色
+        } else {
+            preview.textContent = "選擇生日後自動顯示星座...";
+            preview.style.color = "#b2bec3";
+        }
+    });
+
+    // 輔助：取得隨機元素
+    function getRandomItem(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+    }
+    
+    // 輔助：取得多個隨機不重複元素
+    function getRandomItems(arr, count) {
+        const shuffled = [...arr].sort(() => 0.5 - Math.random());
+        return shuffled.slice(0, count);
+    }
+
+    // 輔助：根據星座ID回傳主題色 (若需要)
+    function varColor(id) {
+        return "#6c5ce7"; // 這裡簡化，直接回傳 primary
+    }
+
+    // 3. 抽取籤詩主流程
+    function handleDrawFortune() {
+        // 取得輸入
+        const nickname = document.getElementById('nickname').value || "同學";
+        const birthdate = document.getElementById('birthdate').value;
+        const topic = document.getElementById('topic').value;
+
+        // 驗證
+        if (!birthdate) {
+            alert("請先選擇你的生日喔！");
+            return;
+        }
+
+        // UI 動畫效果：按鈕抖動
+        const btn = document.getElementById('drawBtn');
+        btn.classList.add('shake');
+        setTimeout(() => btn.classList.remove('shake'), 500);
+
+        // 計算資料
+        const sign = getZodiacSignFromDate(birthdate);
+        
+        // 隨機選取籤詩 (如果該主題沒有資料，預設用 overall)
+        const pool = fortunesPool[topic] || fortunesPool['overall'];
+        const fortune = getRandomItem(pool);
+
+        // 產生幸運資訊
+        const luckyColor = getRandomItem(luckyColors);
+        const luckyNumber = Math.floor(Math.random() * 99) + 1;
+        const itemPool = luckyItemsMap[topic] || luckyItemsMap['overall'];
+        const luckyItem = getRandomItem(itemPool);
+        const tips = getRandomItems(actionTips, 2);
+
+        // 整理結果物件
+        const result = {
+            date: new Date().toLocaleString(),
+            nickname: nickname,
+            sign: sign,
+            topicText: document.querySelector(`#topic option[value="${topic}"]`).text,
+            classical: fortune.c,
+            plain: fortune.p,
+            tips: tips,
+            lucky: {
+                color: luckyColor,
+                number: luckyNumber,
+                item: luckyItem
+            }
+        };
+
+        currentResultData = result;
+        addToHistory(result);
+        renderResult(result);
+
+        // 在手機版自動捲動到結果區
+        if(window.innerWidth < 900) {
+            setTimeout(() => {
+                document.getElementById('result-section').scrollIntoView({behavior: "smooth"});
+            }, 300);
+        }
+    }
+
+    // 4. 渲染結果到畫面上
+    function renderResult(data) {
+        // 切換顯示
+        document.getElementById('placeholder-text').style.display = 'none';
+        const content = document.getElementById('result-content');
+        content.style.display = 'block';
+        
+        // 讓瀏覽器重繪以觸發 opacity transition
+        setTimeout(() => { content.style.opacity = 1; }, 50);
+
+        // 填入 Header
+        const headerHtml = `
+            <div style="font-size: 1.1rem; color:#666; margin-bottom:10px;">給 <b>${data.nickname}</b> 的今日運勢</div>
+            <span class="sign-icon" style="color:${data.sign.color}">${data.sign.icon}</span>
+            <h2 style="justify-content:center; border:none;">${data.sign.name} <small style="font-size:0.9rem; color:#999; margin-left:5px;">${data.sign.range}</small></h2>
+            <div>
+                ${data.sign.keywords.map(k => `<span class="keywords-tag">${k}</span>`).join('')}
+            </div>
+        `;
+        document.getElementById('res-header').innerHTML = headerHtml;
+
+        // 填入籤詩
+        document.getElementById('res-classical').textContent = data.classical;
+        document.getElementById('res-plain').textContent = data.plain;
+
+        // 填入建議
+        const tipsHtml = data.tips.map(t => `<li>${t}</li>`).join('');
+        document.getElementById('res-tips').innerHTML = tipsHtml;
+
+        // 填入幸運資訊
+        document.getElementById('res-color-name').textContent = data.lucky.color.name;
+        document.getElementById('res-color-box').style.backgroundColor = data.lucky.color.hex;
+        document.getElementById('res-number').textContent = data.lucky.number;
+        document.getElementById('res-item').textContent = data.lucky.item;
+    }
+
+    // 5. 下載 TXT 檔案
+    function downloadResult() {
+        if (!currentResultData) return;
+        const d = currentResultData;
+        
+        const textContent = 
+`✨ 今日星座籤詩 ✨
+-------------------------
+占卜時間：${d.date}
+暱稱：${d.nickname}
+星座：${d.sign.name} (${d.sign.range})
+占卜主題：${d.topicText}
+
+【占辭】
+${d.classical}
+
+【白話解讀】
+${d.plain}
+
+【行動小建議】
+1. ${d.tips[0]}
+2. ${d.tips[1]}
+
+【今日幸運資訊】
+🍀 幸運色：${d.lucky.color.name}
+🍀 幸運數字：${d.lucky.number}
+🍀 幸運小物：${d.lucky.item}
+
+-------------------------
+提醒：占卜是幫助你思考與調整心情的工具，真正的未來掌握在你手中喔！
+`;
+
+        const blob = new Blob([textContent], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        
+        // 檔名格式：fortune-YYYYMMDD-HHMM.txt
+        const now = new Date();
+        const filename = `fortune-${now.getFullYear()}${(now.getMonth()+1).toString().padStart(2,'0')}${now.getDate().toString().padStart(2,'0')}.txt`;
+        
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+
+    // 6. 加入歷史紀錄
+    function addToHistory(data) {
+        // 簡化物件
+        const item = {
+            time: data.date.split(' ')[1], // 只取時間
+            sign: data.sign.name,
+            topic: data.topicText,
+            number: data.lucky.number
+        };
+        
+        historyData.unshift(item); // 加到最前面
+        if (historyData.length > 3) historyData.pop(); // 只留 3 筆
+
+        const listContainer = document.getElementById('history-list');
+        listContainer.innerHTML = historyData.map(h => `
+            <div class="history-item">
+                <span style="color:#999; font-size:0.8rem;">${h.time}</span> 
+                <b>${h.sign}</b> 問 ${h.topic} | 幸運數 ${h.number}
+            </div>
+        `).join('');
+    }
+</script>
+
+</body>
+</html>
